@@ -64,9 +64,17 @@ blueprint:
               - sensor: entity_id of the "last vacuumed" timestamp sensor
               - segment_id: Valetudo segment ID (integer or string)
 
+            Optional per room:
+              - door: entity_id of the door contact sensor (binary_sensor,
+                "off" = closed). A room whose door is closed when the run
+                starts is skipped, so the robot still cleans the other due
+                rooms instead of aborting the whole job at the closed door.
+                The skipped room stays due for the next absence.
+
             Example:
               - sensor: sensor.living_room_last_vacuumed
                 segment_id: 7
+                door: binary_sensor.living_room_door_contact
               - sensor: sensor.kitchen_last_vacuumed
                 segment_id: 1
           selector:
@@ -160,6 +168,11 @@ variables:
     {%- set ns = namespace(segments=[]) -%}
     {%- set max_h = (max_days_room | int) * 24 -%}
     {%- for room in rooms_list -%}
+      {#- Skip rooms whose door is closed: the robot would abort the whole job there -#}
+      {%- set door = room.get('door') -%}
+      {%- if door and is_state(door, 'off') -%}
+        {%- continue -%}
+      {%- endif -%}
       {%- set last = states(room.sensor) -%}
       {%- if last in ['unknown', 'unavailable', 'None', none] -%}
         {%- set ns.segments = ns.segments + [room.segment_id | string] -%}
