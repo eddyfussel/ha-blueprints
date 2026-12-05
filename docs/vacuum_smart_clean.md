@@ -33,7 +33,7 @@ due again on the next absence — no daily counter needed, because each room's
 
 | Input | Type | Description |
 |---|---|---|
-| `rooms` | `object` | List of `{ sensor: <last-vacuumed sensor>, segment_id: <Valetudo segment> }`. |
+| `rooms` | `object` | List of `{ sensor: <last-vacuumed sensor>, segment_id: <Valetudo segment>, door: <optional door contact> }`. |
 | `last_mopped_sensor` | `sensor` (`device_class: timestamp`) | Last mop run. |
 
 **Schedule & thresholds**
@@ -59,6 +59,10 @@ due again on the next absence — no daily counter needed, because each room's
 
 - `due_segments` collects every room whose "last vacuumed" timestamp is older
   than `max_days_per_room` (or unknown/empty).
+- Rooms with a `door` contact that is closed (`off`) when the run starts are
+  skipped. Many robots abort the whole segment job at a closed door, so the
+  other due rooms would stay dirty too. The skipped room stays due for the
+  next absence.
 - `should_mop` is true when the last mop is older than `max_days_between_mops`
   (or unknown).
 
@@ -83,12 +87,17 @@ use_blueprint:
     rooms:
       - sensor: sensor.living_room_last_vacuumed
         segment_id: 7
+        door: binary_sensor.living_room_door_contact
       - sensor: sensor.kitchen_last_vacuumed
         segment_id: 1
     last_mopped_sensor: sensor.last_mopped
 ```
 
 ## Changelog
+
+### v1.1.0
+- Optional `door` per room: rooms whose door is closed are skipped instead of
+  aborting the whole run.
 
 ### v1.0.0
 - First release.
